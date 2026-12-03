@@ -585,7 +585,7 @@ function adopt(d){
   return s;
 }
 (function init(){
-  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"03/12 12:05";afterLoad();render();
+  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"03/12 12:10";afterLoad();render();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
 
@@ -1117,8 +1117,15 @@ function succesHtml(){
         (r.done?'<small>Débloqué le '+esc(new Date(r.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))+'</small>':prog)+'</div></div>';
     }).join("")+'</div>';
   });
-  var thomas='<section class="card boss" aria-label="Objectif ultime : soulever Thomas"><span class="label">Objectif ultime</span><h2>Soulever Thomas</h2>'+
-    '<div class="hp" role="img" aria-label="Progression : 75 pour cent"><i style="width:75%;background:var(--gold)"></i></div>'+'</section>';
+  var tb=0,tm="";
+  S.sessions.map(function(x){return x.sets}).concat([S.draft.sets]).forEach(function(ss){ss.forEach(function(x){
+    if(isT(x)||!(x.w>0))return;var gi=groupOfMu(muOf(x.m));if(gi<1||gi>4)return;
+    if(x.w>tb){tb=x.w;var mm=mach(x.m);tm=mm?mm.name:x.m}
+  })});
+  var tp=Math.min(100,Math.round(tb/86*100));
+  var thomas='<section class="card boss" aria-label="Objectif ultime : soulever Thomas"><span class="label">Objectif ultime · 86 kg avec les bras</span><h2>Soulever Thomas</h2>'+
+    '<div class="hp" role="img" aria-label="Progression : '+tp+' pour cent"><i style="width:'+tp+'%;background:var(--gold)"></i></div>'+
+    '<div class="xpline"><span>'+(tb>=86?'Thomas peut trembler : objectif atteint !':'Meilleure charge du haut du corps : '+fmt(tb)+' kg'+(tm?' ('+esc(tm)+')':'')+'</span><span>'+fmt(86-tb)+' kg restants')+'</span></div></section>';
   return '<section class="card"><span class="label">Succès débloqués</span><div class="num" style="font-size:34px;line-height:1">'+done+' / '+R.length+'</div><div class="xp"><i style="width:'+Math.round(done/R.length*100)+'%"></i></div></section>'+thomas+out;
 }
 function progresHtml(){
