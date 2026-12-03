@@ -585,7 +585,7 @@ function adopt(d){
   return s;
 }
 (function init(){
-  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"21/11 12:40";afterLoad();render();
+  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"03/12 12:00";afterLoad();render();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
 
@@ -1117,7 +1117,11 @@ function succesHtml(){
         (r.done?'<small>Débloqué le '+esc(new Date(r.date+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}))+'</small>':prog)+'</div></div>';
     }).join("")+'</div>';
   });
-  return '<section class="card"><span class="label">Succès débloqués</span><div class="num" style="font-size:34px;line-height:1">'+done+' / '+R.length+'</div><div class="xp"><i style="width:'+Math.round(done/R.length*100)+'%"></i></div></section>'+out;
+  var thomas='<section class="card boss" aria-label="Objectif ultime : soulever Thomas"><span class="label">Objectif ultime</span><h2>Soulever Thomas</h2>'+
+    '<div class="hp" role="img" aria-label="Progression : 75 pour cent"><i style="width:75%;background:var(--gold)"></i></div>'+
+    '<div class="xpline"><span>Progression : 75 %. Les 25 % restants dépendent surtout de Thomas.</span></div>'+
+    '<div class="chips"><span class="chip pr">Y penser ✓</span><span class="chip pr">S\'échauffer ✓</span><span class="chip pr">Le regarder dans les yeux ✓</span><span class="chip">Le décoller du sol</span></div></section>';
+  return '<section class="card"><span class="label">Succès débloqués</span><div class="num" style="font-size:34px;line-height:1">'+done+' / '+R.length+'</div><div class="xp"><i style="width:'+Math.round(done/R.length*100)+'%"></i></div></section>'+thomas+out;
 }
 function progresHtml(){
   var vis=S.machines.filter(function(m){return !m.hidden});
