@@ -389,7 +389,7 @@ function migrateHaut(s){
     function ins(after,m){var i=-1;s.machines.forEach(function(x,j){if(x.id===after)i=j});if(i>=0)s.machines.splice(i+1,0,m);else s.machines.push(m)}
     if(!have.latbi)ins("lat",{id:"latbi",name:"Tirage vertical prise biceps",w:30,step:5,mu:{lats:"p",biceps:"p",midback:"s",forearms:"s"}});
     else have.latbi.hidden=false;
-    if(!have.shrug)ins("tri",{id:"shrug",name:"Shrugs haltères (trapèzes)",w:10,step:2.5,mu:{traps:"p",forearms:"s"}});
+    if(!have.shrug)ins("tri",{id:"shrug",name:"Shrugs haltères (trapèzes)",w:10,step:1,mu:{traps:"p",forearms:"s"}});
     else have.shrug.hidden=false;
     tue.name="Haut mardi";tue.days=[2];
     var ms=tue.machines.map(function(k){return k==="lat"?"latbi":k});
@@ -398,6 +398,11 @@ function migrateHaut(s){
     s.progs.splice(s.progs.indexOf(tue)+1,0,{id:"p_thu2",name:"Haut jeudi",days:[4],machines:ms});
   }
   s.progv=3;
+}
+function migrateFine(s){
+  if(s.progv>=5||!Array.isArray(s.machines))return;
+  s.machines.forEach(function(m){if(m.id==="shrug"&&m.step===2.5)m.step=1});
+  s.progv=5;
 }
 function migrateExtra(s){
   if(s.progv>=4||!Array.isArray(s.machines))return;
@@ -580,12 +585,12 @@ function adopt(d){
   if(Array.isArray(d.progs))s.progs=d.progs.filter(function(p){return p&&typeof p.name==="string"&&Array.isArray(p.machines)}).map(function(p){return {id:String(p.id||"p"+Math.random().toString(36).slice(2,8)),name:p.name.slice(0,40),days:Array.isArray(p.days)?p.days.filter(function(x){return x>=0&&x<=6}):(LEGDAYS[p.id]||[]),machines:p.machines.filter(function(x){return typeof x==="string"})}});
   else if((Array.isArray(d.machines)&&d.machines.length)||(Array.isArray(d.sessions)&&d.sessions.length))s.progs=legacyProgs();
   var exm={};s.machines.forEach(function(m){exm[m.id]=1});s.progs.forEach(function(p){p.machines=p.machines.filter(function(x){return exm[x]})});
-  ensureSeed(s);renameHaut(s);migrateWeek(s);migrateHaut(s);migrateExtra(s);
+  ensureSeed(s);renameHaut(s);migrateWeek(s);migrateHaut(s);migrateExtra(s);migrateFine(s);
   s.sessions.forEach(function(x){if(!x.rx){var n=x.rates?Object.keys(x.rates).length:0;if(n)x.xp=(x.xp||0)+5*n;x.rx=1}});
   return s;
 }
 (function init(){
-  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"03/12 12:10";afterLoad();render();
+  S=adopt(lsLoad());loaded=true;status="Sauvegarde automatique sur ce téléphone · version "+"17/12 18:30";afterLoad();render();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 })();
 
@@ -605,6 +610,7 @@ function draftWU(id){
   if(S.draft.meta&&/cardio/i.test(S.draft.meta.name||""))return false;
   return S.draft.sets.some(function(y){return !isT(y)})||selIds().some(function(k){return kindOf(k)==="w"});
 }
+function wStep(mid,w,d){var m=mach(mid);if(m&&m.step&&m.step!==5)return Math.max(0,Math.round((w+d*m.step)*10)/10);return stepW(w,d)}
 function stepW(w,d){
   w=Math.round(w*10)/10;
   if(d>0){if(w<5)return Math.min(5,w+2.5);if(w<10)return 10;return w+5}
@@ -678,7 +684,7 @@ function target(id){
   var w=Math.max.apply(null,ls.map(function(x){return x.w}));
   var lr=lastRate(id),need=lr===5?10:12,ok=ls.length>=2&&ls.every(function(x){return x.r>=need});
   if(ok&&lr&&lr<=2)return {kind:"w",w:w,note:"Dernier ressenti "+lr+"/5 : garde la même charge"};
-  return ok?{kind:"w",w:(m.step<=5?stepW(w,1):w+m.step),note:"Toutes les séries à "+need+" reps ou plus"+(lr?" · ressenti "+lr+"/5":"")}:{kind:"w",w:w,note:"Valide "+(lr===5?10:12)+" reps sur chaque série"+(lr===5?"":" (10 si ressenti 5/5)")+(lr?" · dernier ressenti "+lr+"/5":"")};
+  return ok?{kind:"w",w:(m.step<5?w+m.step:(m.step<=5?stepW(w,1):w+m.step)),note:"Toutes les séries à "+need+" reps ou plus"+(lr?" · ressenti "+lr+"/5":"")}:{kind:"w",w:w,note:"Valide "+(lr===5?10:12)+" reps sur chaque série"+(lr===5?"":" (10 si ressenti 5/5)")+(lr?" · dernier ressenti "+lr+"/5":"")};
 }
 function totalXp(){var x=S.draft.xp||0;S.sessions.forEach(function(s){x+=s.xp||0});return x+bonusInfo().total}
 function level(xp){var L=Math.floor(Math.sqrt(xp/40))+1;return {L:L,lo:40*(L-1)*(L-1),hi:40*L*L}}
@@ -1635,7 +1641,7 @@ function act(el){
   else if(a==="close"){sh=null;render()}
   else if(a==="rw"){
     var i=+el.getAttribute("data-i"),f=el.getAttribute("data-f"),d=+el.getAttribute("data-d"),row=sh.rows[i],kd=kindOf(sh.id);
-    if(f==="w")row.w=stepW(row.w,d);
+    if(f==="w")row.w=wStep(row.m,row.w,d);
     else if(f==="r")row.r=Math.max(1,Math.min(99,row.r+d));
     else if(f==="t")row.t=Math.max(5,row.t+d*(kd==="t"?15:60));
     else if(f==="k")row.k=Math.max(0,Math.round(((row.k||0)+d*1)*100)/100);
@@ -1643,7 +1649,7 @@ function act(el){
   }
   else if(a==="dstep"){var dse=det&&sess(det.id),dx=dse&&dse.sets[+el.getAttribute("data-i")],dk=el.getAttribute("data-k"),dd=+el.getAttribute("data-d");
     if(dx){
-      if(dk==="w")dx.w=stepW(dx.w,dd);
+      if(dk==="w")dx.w=wStep(dx.m,dx.w,dd);
       else if(dk==="r")dx.r=Math.max(1,Math.min(99,dx.r+dd));
       else if(dk==="t")dx.t=Math.max(5,dx.t+dd*(kindOf(dx.m)==="t"?15:60));
       else if(dk==="k")dx.k=Math.max(0,Math.round(((dx.k||0)+dd)*100)/100);
